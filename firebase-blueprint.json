@@ -1,0 +1,906 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Grocery product catalog item with retail MRP, selling price, wholesale rate, MOQ, batch expiry, and stock quantity.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "maxLength": 64 },
+        "nameEn": { "type": "string", "maxLength": 160 },
+        "nameBn": { "type": "string", "maxLength": 160 },
+        "brand": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "maxLength": 80 },
+        "unit": { "type": "string", "maxLength": 40 },
+        "mrp": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "purchaseCost": { "type": "number" },
+        "wholesalePrice": { "type": "number" },
+        "wholesaleMoq": { "type": "number" },
+        "stock": { "type": "number" },
+        "lowStockThreshold": { "type": "number" },
+        "batchNo": { "type": "string", "maxLength": 64 },
+        "expiryDate": { "type": "string", "maxLength": 32 },
+        "isFlashSale": { "type": "boolean" },
+        "isPopular": { "type": "boolean" },
+        "isSample": { "type": "boolean" },
+        "imageUrl": { "type": "string", "maxLength": 300 },
+        "descriptionEn": { "type": "string", "maxLength": 500 },
+        "descriptionBn": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nameEn", "nameBn", "category", "mrp", "salePrice", "stock"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer or Retailer order with fulfillment mode (delivery or pickup), payment mode (COD or UPI), items, and picker/delivery status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "maxLength": 40 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 300 },
+        "fulfillmentType": { "type": "string", "enum": ["delivery", "pickup"] },
+        "paymentMethod": { "type": "string", "enum": ["COD", "UPI"] },
+        "paymentStatus": { "type": "string", "enum": ["Pending", "Paid"] },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Confirmed", "Packing", "Ready", "Out for Delivery", "Delivered", "Cancelled"]
+        },
+        "orderType": { "type": "string", "enum": ["retail", "wholesale"] },
+        "subtotal": { "type": "number" },
+        "deliveryCharge": { "type": "number" },
+        "discount": { "type": "number" },
+        "riderTip": { "type": "number", "description": "Optional customer tip for the delivery rider in INR." },
+        "total": { "type": "number" },
+        "itemCount": { "type": "number" },
+        "items": { "type": "array", "description": "Bounded list (max 100) of ordered line items for cross-device Admin, Picker, and Delivery fulfillment." },
+        "notes": { "type": "string", "maxLength": 400 },
+        "assignedPicker": { "type": "string", "maxLength": 80 },
+        "assignedDelivery": { "type": "string", "maxLength": 80 },
+        "referralCode": { "type": "string", "maxLength": 40 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderCode", "customerName", "customerPhone", "fulfillmentType", "paymentMethod", "status", "total"]
+    },
+    "PosBill": {
+      "title": "PosBill",
+      "description": "Offline-first POS bill synchronized using unique billId to prevent duplicate writes.",
+      "type": "object",
+      "properties": {
+        "billId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "billNo": { "type": "string", "maxLength": 40 },
+        "cashierName": { "type": "string", "maxLength": 80 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 20 },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "UPI", "CASH_UPI", "DUE"] },
+        "cashAmount": { "type": "number", "description": "Cash portion collected in INR (used for CASH and CASH_UPI split payments)." },
+        "upiAmount": { "type": "number", "description": "UPI portion collected in INR (used for UPI and CASH_UPI split payments)." },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "total": { "type": "number" },
+        "costTotal": { "type": "number" },
+        "itemCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["billId", "billNo", "paymentMethod", "total"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Audit log entry for Quick Stock Shortcut actions (SELL, ADD, DAMAGE, POS, ORDER).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "enum": ["SELL", "ADD", "DAMAGE", "POS", "ORDER"] },
+        "quantity": { "type": "number" },
+        "previousStock": { "type": "number" },
+        "newStock": { "type": "number" },
+        "actor": { "type": "string", "maxLength": 80 },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "action", "quantity", "previousStock", "newStock"]
+    },
+    "ExpenseEntry": {
+      "title": "ExpenseEntry",
+      "description": "Store operating expense or supplier purchase ledger entry for Gross and Net Profit tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 160 },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "category", "title", "amount", "date"]
+    },
+    "RetailerAccount": {
+      "title": "RetailerAccount",
+      "description": "Admin-approved wholesale retailer profile with approval status and due ledger balance.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shopName": { "type": "string", "maxLength": 140 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "approved": { "type": "boolean" },
+        "dueBalance": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "shopName", "ownerName", "approved", "dueBalance"]
+    },
+    "AdboardBanner": {
+      "title": "AdboardBanner",
+      "description": "Promotional store adboard banner or announcement shown in the Home Adboard carousel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "badgeBn": { "type": "string", "maxLength": 60 },
+        "badgeEn": { "type": "string", "maxLength": 60 },
+        "titleBn": { "type": "string", "maxLength": 140 },
+        "titleEn": { "type": "string", "maxLength": 140 },
+        "subtitleBn": { "type": "string", "maxLength": 260 },
+        "subtitleEn": { "type": "string", "maxLength": 260 },
+        "imageUrl": { "type": "string", "maxLength": 300 },
+        "actionType": { "type": "string", "enum": ["offers", "products", "whatsapp"] },
+        "active": { "type": "boolean" },
+        "priority": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "titleBn", "titleEn", "actionType", "active", "priority"]
+    },
+    "UdharAccount": {
+      "title": "UdharAccount",
+      "description": "Customer Udhar Khata (credit/due ledger) account with mobile number, village/address, opening due, and current balance.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "village": { "type": "string", "maxLength": 180 },
+        "openingDue": { "type": "number" },
+        "currentDue": { "type": "number" },
+        "transactionCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "currentDue"]
+    },
+    "StoreReminder": {
+      "title": "StoreReminder",
+      "description": "Store calendar reminder for supplier payments, batch expiry checks, or custom shop events.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 20 },
+        "category": { "type": "string", "enum": ["supplier", "expiry", "custom"] },
+        "amount": { "type": "number" },
+        "note": { "type": "string", "maxLength": 300 },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "date", "category", "completed"]
+    },
+    "StoreNote": {
+      "title": "StoreNote",
+      "description": "Owner daily quick shop note or checklist item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "content": { "type": "string", "maxLength": 1200 },
+        "pinned": { "type": "boolean" },
+        "checklistCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "pinned"]
+    },
+    "DutyStatus": {
+      "title": "DutyStatus",
+      "description": "Live ON/OFF duty availability status for Picker and Delivery panels synced across store devices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pickerActive": { "type": "boolean" },
+        "deliveryActive": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "pickerActive", "deliveryActive"]
+    },
+    "DeliverySettings": {
+      "title": "DeliverySettings",
+      "description": "Publicly readable store delivery area radius (km), estimated delivery time, and Jathigram store GPS coordinates managed by the Store Owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deliveryRadiusKm": { "type": "number" },
+        "estimatedDeliveryTimeEn": { "type": "string", "maxLength": 80 },
+        "estimatedDeliveryTimeBn": { "type": "string", "maxLength": 80 },
+        "storeLat": { "type": "number" },
+        "storeLng": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "deliveryRadiusKm", "estimatedDeliveryTimeEn", "estimatedDeliveryTimeBn", "storeLat", "storeLng"]
+    },
+    "LowStockAlertSettings": {
+      "title": "LowStockAlertSettings",
+      "description": "Configurable low-stock alert threshold settings (global threshold or per-product thresholds) used across the Portal to highlight low-stock items and generate restocking lists.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["global", "per_product"] },
+        "globalThreshold": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "mode", "globalThreshold"]
+    },
+    "RiderLiveLocation": {
+      "title": "RiderLiveLocation",
+      "description": "Live operational status, GPS coordinates (lat/lng), lastUpdated timestamp, and daily COD cash settlement tracking for store Pickers and Delivery Riders.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "role": { "type": "string", "enum": ["picker", "delivery"] },
+        "dutyOn": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "lastUpdated": { "type": "string", "format": "date-time" },
+        "codSettledAmount": { "type": "number" },
+        "codSettledDate": { "type": "string", "maxLength": 20 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "staffName", "role", "dutyOn", "lastUpdated"]
+    },
+    "TopUpGame": {
+      "title": "TopUpGame",
+      "description": "Configurable Game Top-Up or digital voucher service (e.g., BGMI UC, Free Fire Diamonds, Google Play Redeem Code, Mobile Recharge) with bounded top-up packs and profit margins managed by the Store Owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameEn": { "type": "string", "maxLength": 120 },
+        "nameBn": { "type": "string", "maxLength": 120 },
+        "currencyLabelEn": { "type": "string", "maxLength": 60 },
+        "currencyLabelBn": { "type": "string", "maxLength": 60 },
+        "subtitleEn": { "type": "string", "maxLength": 200 },
+        "subtitleBn": { "type": "string", "maxLength": 200 },
+        "inputMode": { "type": "string", "enum": ["player_uid", "redeem_contact", "mobile_recharge"] },
+        "imageUrl": { "type": "string", "maxLength": 300 },
+        "enabled": { "type": "boolean" },
+        "priority": { "type": "number" },
+        "packs": { "type": "array", "description": "Bounded list (max 30) of top-up packages with selling price, cost price, and active flag." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nameEn", "nameBn", "inputMode", "enabled", "priority", "packs"]
+    },
+    "TopUpOrder": {
+      "title": "TopUpOrder",
+      "description": "UPI Prepaid Game Top-Up & Digital Voucher order containing Player UID or contact, 12-digit UTR number, verification status, profit tracking, and optional delivered Redeem Code.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "maxLength": 40 },
+        "gameId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gameNameEn": { "type": "string", "maxLength": 120 },
+        "gameNameBn": { "type": "string", "maxLength": 120 },
+        "packId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "packNameEn": { "type": "string", "maxLength": 120 },
+        "packNameBn": { "type": "string", "maxLength": 120 },
+        "inputMode": { "type": "string", "enum": ["player_uid", "redeem_contact", "mobile_recharge"] },
+        "targetId": { "type": "string", "maxLength": 140 },
+        "inGameName": { "type": "string", "maxLength": 100 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 20 },
+        "amount": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "profit": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["UPI"] },
+        "utrNumber": { "type": "string", "minLength": 12, "maxLength": 12, "pattern": "^[0-9]{12}$" },
+        "status": { "type": "string", "enum": ["Pending Verification", "Processing", "Completed", "Rejected"] },
+        "redeemCode": { "type": "string", "maxLength": 160 },
+        "deliveryNote": { "type": "string", "maxLength": 300 },
+        "referralCode": { "type": "string", "maxLength": 40 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "verifiedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "orderCode",
+        "gameId",
+        "gameNameEn",
+        "gameNameBn",
+        "packId",
+        "packNameEn",
+        "packNameBn",
+        "inputMode",
+        "targetId",
+        "customerName",
+        "customerPhone",
+        "amount",
+        "paymentMethod",
+        "utrNumber",
+        "status"
+      ]
+    },
+    "CommissionRules": {
+      "title": "CommissionRules",
+      "description": "Store Owner configurable E-Commission rules for Delivery Riders, Pickers, Retailers/Agents (grocery & Game Top-Up), and Customer Referrals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deliveryMode": { "type": "string", "enum": ["fixed", "percentage"] },
+        "deliveryFixedAmount": { "type": "number" },
+        "deliveryPercent": { "type": "number" },
+        "deliveryBonusEnabled": { "type": "boolean" },
+        "deliveryBonusMinOrder": { "type": "number" },
+        "deliveryBonusAmount": { "type": "number" },
+        "pickerEnabled": { "type": "boolean" },
+        "pickerFixedAmount": { "type": "number" },
+        "retailerGroceryPercent": { "type": "number" },
+        "retailerTopUpPercent": { "type": "number" },
+        "customerReferralEnabled": { "type": "boolean" },
+        "customerReferralAmount": { "type": "number" },
+        "customerReferralMinOrder": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "deliveryMode",
+        "deliveryFixedAmount",
+        "deliveryPercent",
+        "deliveryBonusEnabled",
+        "deliveryBonusMinOrder",
+        "deliveryBonusAmount",
+        "pickerEnabled",
+        "pickerFixedAmount",
+        "retailerGroceryPercent",
+        "retailerTopUpPercent",
+        "customerReferralEnabled",
+        "customerReferralAmount",
+        "customerReferralMinOrder"
+      ]
+    },
+    "CommissionEntry": {
+      "title": "CommissionEntry",
+      "description": "Individual earned E-Commission ledger entry keyed deterministically by trigger + sourceOrderId + beneficiaryId to prevent duplicate credits.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "triggerType": {
+          "type": "string",
+          "enum": [
+            "delivery_order",
+            "picker_order",
+            "retailer_grocery_referral",
+            "retailer_topup_referral",
+            "customer_referral"
+          ]
+        },
+        "sourceOrderId": { "type": "string", "maxLength": 128 },
+        "sourceOrderCode": { "type": "string", "maxLength": 40 },
+        "orderTotal": { "type": "number" },
+        "beneficiaryId": { "type": "string", "maxLength": 128 },
+        "beneficiaryName": { "type": "string", "maxLength": 120 },
+        "beneficiaryRole": { "type": "string", "enum": ["delivery", "picker", "retailer", "customer"] },
+        "beneficiaryPhone": { "type": "string", "maxLength": 20 },
+        "beneficiaryUid": { "type": "string", "maxLength": 128 },
+        "referralCode": { "type": "string", "maxLength": 40 },
+        "rateLabel": { "type": "string", "maxLength": 120 },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Paid"] },
+        "payoutId": { "type": "string", "maxLength": 128 },
+        "paidAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "triggerType",
+        "sourceOrderId",
+        "sourceOrderCode",
+        "orderTotal",
+        "beneficiaryId",
+        "beneficiaryName",
+        "beneficiaryRole",
+        "amount",
+        "status"
+      ]
+    },
+    "CommissionPayout": {
+      "title": "CommissionPayout",
+      "description": "Settled E-Commission payout receipt paid via Cash or UPI and linked to an ExpenseEntry in Store Accounts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "receiptNo": { "type": "string", "maxLength": 40 },
+        "beneficiaryId": { "type": "string", "maxLength": 128 },
+        "beneficiaryName": { "type": "string", "maxLength": 120 },
+        "beneficiaryRole": { "type": "string", "enum": ["delivery", "picker", "retailer", "customer"] },
+        "beneficiaryPhone": { "type": "string", "maxLength": 20 },
+        "beneficiaryUid": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["CASH", "UPI"] },
+        "entryCount": { "type": "number" },
+        "expenseId": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 240 },
+        "settledBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "receiptNo",
+        "beneficiaryId",
+        "beneficiaryName",
+        "beneficiaryRole",
+        "amount",
+        "paymentMode",
+        "entryCount"
+      ]
+    },
+    "CommissionPayoutRequest": {
+      "title": "CommissionPayoutRequest",
+      "description": "Payout withdrawal request submitted by a Delivery Rider, Picker, Retailer/Agent, or Customer to notify the Store Owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "beneficiaryId": { "type": "string", "maxLength": 128 },
+        "beneficiaryName": { "type": "string", "maxLength": 120 },
+        "beneficiaryRole": { "type": "string", "enum": ["delivery", "picker", "retailer", "customer"] },
+        "beneficiaryPhone": { "type": "string", "maxLength": 20 },
+        "beneficiaryUid": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "preferredMode": { "type": "string", "enum": ["CASH", "UPI"] },
+        "note": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["Pending", "Paid", "Dismissed"] },
+        "payoutId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "beneficiaryId",
+        "beneficiaryName",
+        "beneficiaryRole",
+        "amount",
+        "preferredMode",
+        "status"
+      ]
+    },
+    "DocumentService": {
+      "title": "DocumentService",
+      "description": "Owner-managed Online Document Apply & Cyber Cafe service definition.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "category": { "type": "string", "enum": ["identity", "certificate", "welfare", "travel_license", "education_business"] },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameBn": { "type": "string", "maxLength": 120 },
+        "subtitleEn": { "type": "string", "maxLength": 200 },
+        "subtitleBn": { "type": "string", "maxLength": 200 },
+        "fee": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "processingTimeEn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "processingTimeBn": { "type": "string", "maxLength": 80 },
+        "requiredDocsEn": {
+          "type": "array",
+          "maxItems": 12,
+          "items": { "type": "string", "maxLength": 120 }
+        },
+        "requiredDocsBn": {
+          "type": "array",
+          "maxItems": 12,
+          "items": { "type": "string", "maxLength": 120 }
+        },
+        "enabled": { "type": "boolean" },
+        "sortOrder": { "type": "number", "minimum": 0, "maximum": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "category",
+        "nameEn",
+        "fee",
+        "processingTimeEn",
+        "requiredDocsEn",
+        "enabled",
+        "sortOrder"
+      ]
+    },
+    "DocumentApplication": {
+      "title": "DocumentApplication",
+      "description": "Customer Online Document Application with uploaded proofs, payment tracking, and owner acknowledgement slip delivery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "applicationCode": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "serviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "serviceNameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "serviceNameBn": { "type": "string", "maxLength": 120 },
+        "applicantName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "parentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dob": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "mobile": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "address": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "fee": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "paymentOption": { "type": "string", "enum": ["UPI_PREPAID", "PAY_AT_SHOP"] },
+        "paymentMode": { "type": "string", "enum": ["UPI", "CASH"] },
+        "paymentStatus": { "type": "string", "enum": ["Pending", "Paid"] },
+        "utrNumber": { "type": "string", "maxLength": 32 },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "Docs Verified", "Waiting for Customer OTP", "Applied Online", "Ready for Pickup", "Completed", "Action Needed"]
+        },
+        "mobileVerified": { "type": "boolean" },
+        "mobileVerifiedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "mobileVerificationMethod": { "type": "string", "enum": ["firebase_phone", "instant_otp"] },
+        "liveOtpStatus": { "type": "string", "enum": ["Idle", "Requested", "Submitted", "Cleared"] },
+        "liveOtpCode": { "type": "string", "minLength": 4, "maxLength": 8, "pattern": "^[0-9]{4,8}$" },
+        "liveOtpRequestedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "liveOtpSubmittedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "liveOtpPurpose": { "type": "string", "maxLength": 120 },
+        "govtRefNumber": { "type": "string", "maxLength": 100 },
+        "ownerNote": { "type": "string", "maxLength": 400 },
+        "attachments": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "maxLength": 128 },
+              "label": { "type": "string", "maxLength": 80 },
+              "fileName": { "type": "string", "maxLength": 180 },
+              "mimeType": { "type": "string", "maxLength": 80 },
+              "sizeBytes": { "type": "number", "minimum": 0, "maximum": 20000000 },
+              "uploadedAt": { "type": "string", "format": "date-time" },
+              "dataUrl": { "type": "string", "maxLength": 180000 }
+            }
+          }
+        },
+        "finalDocument": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "maxLength": 128 },
+            "label": { "type": "string", "maxLength": 80 },
+            "fileName": { "type": "string", "maxLength": 180 },
+            "mimeType": { "type": "string", "maxLength": 80 },
+            "sizeBytes": { "type": "number", "minimum": 0, "maximum": 20000000 },
+            "uploadedAt": { "type": "string", "format": "date-time" },
+            "dataUrl": { "type": "string", "maxLength": 180000 }
+          }
+        },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "applicationCode",
+        "serviceId",
+        "serviceNameEn",
+        "applicantName",
+        "parentName",
+        "dob",
+        "mobile",
+        "address",
+        "fee",
+        "paymentOption",
+        "paymentMode",
+        "paymentStatus",
+        "status",
+        "attachments"
+      ]
+    },
+    "TrainBooking": {
+      "title": "TrainBooking",
+      "description": "Unified 4-in-1 Travel & Ticket Booking Hub record (Train TRN-, Bus BUS-, Flight FLT-, Movie MOV-) with bounded passengers, UPI/Shop payment, PNR/Booking Ref, and uploaded E-Ticket file.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookingCode": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "bookingType": { "type": "string", "enum": ["train", "bus", "flight", "movie"] },
+        "fromStation": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "toStation": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "journeyDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "preferredTrain": { "type": "string", "maxLength": 120 },
+        "travelClass": { "type": "string", "enum": ["SL", "3A", "2A", "1A", "CC", "2S"] },
+        "quota": { "type": "string", "enum": ["General", "Tatkal", "Ladies", "Senior Citizen"] },
+        "busType": { "type": "string", "enum": ["AC Sleeper", "AC Seater", "Non-AC Seater", "Volvo / Multi-Axle"] },
+        "preferredDepartureSlot": { "type": "string", "enum": ["Morning", "Afternoon", "Evening", "Night"] },
+        "boardingPoint": { "type": "string", "maxLength": 120 },
+        "droppingPoint": { "type": "string", "maxLength": 120 },
+        "tripType": { "type": "string", "enum": ["One Way", "Round Trip"] },
+        "returnDate": { "type": "string", "maxLength": 20 },
+        "cabinClass": { "type": "string", "enum": ["Economy", "Premium Economy", "Business"] },
+        "preferredAirline": { "type": "string", "maxLength": 120 },
+        "contactEmail": { "type": "string", "maxLength": 120 },
+        "movieName": { "type": "string", "maxLength": 120 },
+        "cinemaHall": { "type": "string", "maxLength": 140 },
+        "showTime": { "type": "string", "maxLength": 60 },
+        "seatCategory": { "type": "string", "enum": ["Silver", "Gold", "Platinum / Recliner"] },
+        "ticketCount": { "type": "number", "minimum": 1, "maximum": 10 },
+        "seatPreference": { "type": "string", "enum": ["Back Row", "Middle", "Front", "Corner"] },
+        "seatOrScreenInfo": { "type": "string", "maxLength": 140 },
+        "passengers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "maxLength": 64 },
+              "fullName": { "type": "string", "maxLength": 100 },
+              "age": { "type": "number", "minimum": 1, "maximum": 120 },
+              "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+              "berthPreference": { "type": "string", "enum": ["Lower", "Middle", "Upper", "Side Lower", "No Preference"] },
+              "passengerCategory": { "type": "string", "enum": ["Adult", "Child", "Infant"] },
+              "seatOrMealPreference": { "type": "string", "maxLength": 80 }
+            }
+          }
+        },
+        "contactMobile": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "paymentOption": { "type": "string", "enum": ["UPI_PREPAID", "PAY_AT_SHOP"] },
+        "paymentMode": { "type": "string", "enum": ["UPI", "CASH"] },
+        "paymentStatus": { "type": "string", "enum": ["Pending", "Paid"] },
+        "utrNumber": { "type": "string", "maxLength": 32 },
+        "estimatedAmount": { "type": "number", "minimum": 0, "maximum": 500000 },
+        "actualTicketFare": { "type": "number", "minimum": 0, "maximum": 500000 },
+        "serviceCharge": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "status": {
+          "type": "string",
+          "enum": ["Requested", "Booking in Progress", "Confirmed", "Waitlisted", "Cancelled"]
+        },
+        "pnrNumber": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Za-z0-9\\-]{4,24}$" },
+        "trainNoAndName": { "type": "string", "maxLength": 140 },
+        "departureTime": { "type": "string", "maxLength": 60 },
+        "ownerNote": { "type": "string", "maxLength": 400 },
+        "eTicketFile": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "maxLength": 128 },
+            "label": { "type": "string", "maxLength": 80 },
+            "fileName": { "type": "string", "maxLength": 180 },
+            "mimeType": { "type": "string", "maxLength": 80 },
+            "sizeBytes": { "type": "number", "minimum": 0, "maximum": 20000000 },
+            "uploadedAt": { "type": "string", "format": "date-time" },
+            "dataUrl": { "type": "string", "maxLength": 180000 }
+          }
+        },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "bookingCode",
+        "fromStation",
+        "toStation",
+        "journeyDate",
+        "travelClass",
+        "quota",
+        "passengers",
+        "contactMobile",
+        "paymentOption",
+        "paymentMode",
+        "paymentStatus",
+        "actualTicketFare",
+        "serviceCharge",
+        "status"
+      ]
+    },
+    "BankingTransaction": {
+      "title": "BankingTransaction",
+      "description": "Mini Banking Cash Withdrawal (AEPS/Micro-ATM/UPI-to-Cash) or Cash Deposit/DMT transaction. Strictly never stores Aadhaar numbers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "txCode": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "source": { "type": "string", "enum": ["customer_request", "shop_walkin"] },
+        "serviceMode": { "type": "string", "enum": ["shop_visit", "home_service", "walkin_counter"] },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerMobile": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "txType": { "type": "string", "enum": ["Withdrawal", "Deposit"] },
+        "method": { "type": "string", "enum": ["AEPS", "Micro-ATM", "UPI-to-Cash", "Money Transfer"] },
+        "bankName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "amount": { "type": "number", "minimum": 1, "maximum": 500000 },
+        "serviceCharge": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "rrnNumber": { "type": "string", "maxLength": 64 },
+        "beneficiaryName": { "type": "string", "maxLength": 120 },
+        "accountOrUpi": { "type": "string", "maxLength": 80 },
+        "ifscCode": { "type": "string", "maxLength": 20 },
+        "preferredSlot": { "type": "string", "maxLength": 80 },
+        "addressNote": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["Pending", "Processing", "Completed", "Rejected"] },
+        "ownerNote": { "type": "string", "maxLength": 300 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "processedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "txCode",
+        "source",
+        "serviceMode",
+        "customerName",
+        "customerMobile",
+        "txType",
+        "method",
+        "bankName",
+        "amount",
+        "serviceCharge",
+        "status"
+      ]
+    },
+    "BankingLedgerConfig": {
+      "title": "BankingLedgerConfig",
+      "description": "Owner-configured opening balances for Shop Cash-in-Hand and Bank/AEPS Wallet Balance plus default banking fees.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "openingCashInHand": { "type": "number", "minimum": 0, "maximum": 50000000 },
+        "openingBankWalletBalance": { "type": "number", "minimum": 0, "maximum": 50000000 },
+        "defaultWithdrawalFee": { "type": "number", "minimum": 0, "maximum": 5000 },
+        "defaultDepositFee": { "type": "number", "minimum": 0, "maximum": 5000 },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "openingCashInHand",
+        "openingBankWalletBalance",
+        "defaultWithdrawalFee",
+        "defaultDepositFee"
+      ]
+    },
+    "ProductCategory": {
+      "title": "ProductCategory",
+      "description": "Mini Super Store product category with bilingual English/Bengali names, icon or thumbnail image, display order, and active/disabled toggle.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameEn": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "nameBn": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "subtitleEn": { "type": "string", "maxLength": 160 },
+        "subtitleBn": { "type": "string", "maxLength": 200 },
+        "iconKey": {
+          "type": "string",
+          "enum": [
+            "wheat",
+            "flame",
+            "coffee",
+            "cookie",
+            "milk",
+            "sparkles",
+            "spray",
+            "heart",
+            "sun",
+            "shopping-basket",
+            "package",
+            "apple",
+            "utensils",
+            "tag"
+          ]
+        },
+        "imageUrl": { "type": "string", "maxLength": 250000 },
+        "displayOrder": { "type": "number", "minimum": 0, "maximum": 9999 },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "nameEn", "nameBn", "iconKey", "displayOrder", "enabled", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable grocery catalog; writes restricted to verified store admin."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Online retail and wholesale orders; customers can submit orders, staff/admin manage fulfillment."
+    },
+    "/posBills/{billId}": {
+      "schema": { "$ref": "#/entities/PosBill" },
+      "description": "Offline-first POS invoices synced by unique billId."
+    },
+    "/stockMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Immutable inventory audit log for stock adjustments, damages, and sales."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseEntry" },
+      "description": "Store operating expenses and purchase accounts."
+    },
+    "/retailers/{retailerId}": {
+      "schema": { "$ref": "#/entities/RetailerAccount" },
+      "description": "Admin-approved wholesale retailer accounts and due ledger."
+    },
+    "/adboardBanners/{bannerId}": {
+      "schema": { "$ref": "#/entities/AdboardBanner" },
+      "description": "Publicly readable Home Adboard banners and store announcements; writes restricted to verified store admin."
+    },
+    "/udharAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/UdharAccount" },
+      "description": "Owner-only Udhar Khata (customer due ledger) accounts; strictly restricted to verified store admin."
+    },
+    "/storeReminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/StoreReminder" },
+      "description": "Owner-only store calendar reminders and supplier due alerts; strictly restricted to verified store admin."
+    },
+    "/storeNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/StoreNote" },
+      "description": "Owner-only quick shop notes and daily checklists; strictly restricted to verified store admin."
+    },
+    "/dutyStatus/{dutyId}": {
+      "schema": { "$ref": "#/entities/DutyStatus" },
+      "description": "Picker and Delivery panel ON/OFF duty state synced across store admin devices."
+    },
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/DeliverySettings" },
+      "description": "Store configuration documents: 'delivery' (DeliverySettings, publicly readable), 'commissionRules' (CommissionRules, publicly readable non-PII), 'inventoryAlerts' (LowStockAlertSettings, admin-only), and 'bankingConfig' (BankingLedgerConfig, admin-only); writes restricted to verified store admin."
+    },
+    "/riderLocations/{riderId}": {
+      "schema": { "$ref": "#/entities/RiderLiveLocation" },
+      "description": "Live Picker/Delivery Rider duty status, GPS coordinates, and daily COD settlement records; strictly restricted to verified store admin."
+    },
+    "/topUpGames/{gameId}": {
+      "schema": { "$ref": "#/entities/TopUpGame" },
+      "description": "Publicly readable Game Top-Up & Digital Voucher catalog; writes restricted to verified store admin."
+    },
+    "/topUpOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/TopUpOrder" },
+      "description": "UPI Prepaid Game Top-Up orders with 12-digit UTR verification; customers can create Pending Verification orders, only verified store admin can read all and mark Processing/Completed/Rejected."
+    },
+    "/commissionEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/CommissionEntry" },
+      "description": "E-Commission ledger entries earned per delivered/packed/referred order; admin-only writes with deterministic IDs to prevent duplicates."
+    },
+    "/commissionPayouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/CommissionPayout" },
+      "description": "Settled E-Commission payout receipts via Cash or UPI; strictly admin-only writes."
+    },
+    "/commissionPayoutRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/CommissionPayoutRequest" },
+      "description": "Member payout withdrawal requests notifying the Store Owner; members may submit Pending requests, only admin may settle or dismiss."
+    },
+    "/documentServices/{serviceId}": {
+      "schema": { "$ref": "#/entities/DocumentService" },
+      "description": "Publicly readable Online Document Apply & Cyber Cafe services catalog; writes restricted to verified store admin."
+    },
+    "/documentApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/DocumentApplication" },
+      "description": "Customer Online Document Applications with PII-protected reads, customer Submitted create and Action Needed re-upload, and admin-only verification/slip delivery."
+    },
+    "/trainBookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/TrainBooking" },
+      "description": "Train Ticket Booking requests with PII-protected reads, customer Requested creates, and admin-only PNR/fare/status/E-Ticket updates."
+    },
+    "/bankingTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/BankingTransaction" },
+      "description": "Mini Banking Cash Withdrawal & Deposit/DMT requests and walk-in ledger entries (zero Aadhaar storage enforced); PII-protected reads, customer Pending creates, and admin-only walk-in/RRN/status updates."
+    },
+    "/productCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ProductCategory" },
+      "description": "Publicly readable Mini Super Store product categories (English/Bengali names, icon/image, order, enabled flag); writes strictly restricted to verified store admin."
+    }
+  }
+}

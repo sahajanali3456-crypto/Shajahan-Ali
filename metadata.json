@@ -1,0 +1,6 @@
+{
+  "name": "SHAJAHAN MINI SUPER STORE",
+  "description": "Complete Bengali & English grocery storefront, Shop Visit & Express Pickup booking, offline-first POS with Dynamic UPI QR, and multi-role management portals for SHAJAHAN MINI SUPER STORE, Jathigram, West Bengal.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
